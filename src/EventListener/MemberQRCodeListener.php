@@ -1,112 +1,59 @@
 <?php
 
+declare(strict_types=1);
+
 namespace lindesbs\MemberQRCode\EventListener;
 
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
-use Contao\CoreBundle\ServiceAnnotation\Hook;
-use Contao\Environment;
+use Contao\CoreBundle\DependencyInjection\Attribute\AsInsertTag;
+use Contao\CoreBundle\InsertTag\InsertTagResult;
+use Contao\CoreBundle\InsertTag\OutputType;
+use Contao\CoreBundle\InsertTag\ResolvedInsertTag;
+use Contao\FrontendTemplate;
 use Contao\MemberModel;
-use DateTime;
-use FrontendTemplate;
+use Contao\StringUtil;
 
-
-/**
- * @Hook("replaceInsertTags")
- */
+// Syntax: {{qrcode::member::type::template::version::scale::alt}}
+#[AsInsertTag('qrcode')]
 class MemberQRCodeListener
 {
-    public const TAG = 'qrcode';
-
-
-    /**
-     * @return string|bool
-     */
-    public function replaceInsertTags($tag)
+    public function __invoke(ResolvedInsertTag $insertTag): InsertTagResult
     {
-        $chunks = explode('::', $tag);
+        $params = $insertTag->getParameters();
+        $idOrAlias = $params->get(0);
 
-        $localTag = array_shift($chunks);
-        if (($localTag === self::TAG) && (count($chunks) > 0)) {
-            $member = array_shift($chunks);
+        $member = $idOrAlias ? MemberModel::findByIdOrAlias($idOrAlias) : null;
 
-            $memberObj = MemberModel::findByIdOrAlias($member);
-
-            $arrTypes = [
-            'gif' => QRCode::OUTPUT_IMAGE_GIF,
-            'jpg' => QRCode::OUTPUT_IMAGE_JPG,
-            'png' => QRCode::OUTPUT_IMAGE_PNG,
-            'svg' => QRCode::OUTPUT_MARKUP_SVG,
-            'text' => QRCode::OUTPUT_STRING_TEXT,
-            'json' => QRCode::OUTPUT_STRING_JSON,
-
-            ];
-
-            if ($memberObj) {
-				$date = new DateTime();
-                $outputType = QRCode::OUTPUT_IMAGE_PNG;
-                $version = 20;
-                $eccLevel = QRCode::ECC_L;
-                $scale = 2;
-                $strTemplate = "vcard_default";
-				$altText="";
-
-                // Ausgabeformat
-                if (count($chunks) > 0) {
-                    $outputType = array_shift($chunks);
-                    if ($outputType === "raw") {
-                        $objTemplate = new FrontendTemplate($strTemplate);
-						$objTemplate->revTimecode = $date->format('c');
-                        $objTemplate->setData($memberObj->row());
-                        return nl2br($objTemplate->parse());
-                    }
-
-                    if (array_key_exists($outputType, $arrTypes)) {
-                        $outputType = $arrTypes[$outputType];
-                    }
-
-                    // Template ?
-                    if (count($chunks) > 0) {
-                        $strTemplate = array_shift($chunks);
-                    }
-
-                    // Version ?
-                    if (count($chunks) > 0) {
-                        $version = array_shift($chunks);
-                    }
-
-                    // Scale ?
-                    if (count($chunks) > 0) {
-                        $scale = array_shift($chunks);
-                    }
-
-					// ALT Text ?
-					if (count($chunks) > 0) {
-						$altText = array_shift($chunks);
-					}
-                }
-
-                $objTemplate = new FrontendTemplate($strTemplate);
-                $objTemplate->setData($memberObj->row());
-
-                $objTemplate->revTimecode = $date->format('c');
-
-                $options = new QROptions(
-                    [
-                    'version' => $version,
-                    'outputType' => $outputType,
-                    'eccLevel' => $eccLevel,
-                    'scale' => $scale
-                    ]
-                );
-
-                $objQRCode = new QRCode($options);
-                $strOutput = sprintf('<img src="%s" alt="%s">', $objQRCode->render($objTemplate->parse()), htmlentities($altText));
-
-                return $strOutput;
-            }
-
+        if (!$member) {
+            return new InsertTagResult('');
         }
-        return false;
+
+        // FrontendTemplate keeps custom .html5 templates working in Contao 5.7
+        $template = new FrontendTemplate($params->get(2) ?: 'vcard_default');
+        $template->setData([...$member->row(), 'revTimecode' => date('c')]);
+
+        $vCard = $template->parse();
+        $outputType = $params->get(1) ?: QRCode::OUTPUT_IMAGE_PNG;
+
+        if ('raw' === $outputType) {
+            return new InsertTagResult(nl2br(StringUtil::specialchars($vCard)), OutputType::html);
+        }
+
+        $options = new QROptions([
+            'version' => (int) ($params->get(3) ?: 20),
+            'outputType' => $outputType,
+            'eccLevel' => QRCode::ECC_L,
+            'scale' => (int) ($params->get(4) ?: 2),
+        ]);
+
+        return new InsertTagResult(
+            \sprintf(
+                '<img src="%s" alt="%s">',
+                (new QRCode($options))->render($vCard),
+                StringUtil::specialchars($params->get(5) ?? ''),
+            ),
+            OutputType::html,
+        );
     }
 }

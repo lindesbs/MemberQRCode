@@ -5,7 +5,9 @@ Basierend auf dem RFC 6350 (https://datatracker.ietf.org/doc/html/rfc6350) koenn
 Diese werden auf der Webseite mittels InsertTag eingefuegt. Somit ist eine schnelle Adressweitergabe und Aufnahme in das eigene Kntaktverzeichniss am Smartphone moeglich.
 
 
-Mittels MemberID {{qrcode:1}} oder bei der Installation von [heimrichhannot/contao-member_plus](https://packagist.org/packages/heimrichhannot/contao-member_plus) auch die Nutzung des Alias {{qrcode::stefan-lindecke}} 
+Voraussetzungen: PHP 8.3 und Contao 5.7 bzw. PHP 8.4 und Contao 6.0.
+
+Mittels MemberID {{qrcode::1}} oder, falls eine Erweiterung das Feld `alias` in `tl_member` anlegt, auch die Nutzung des Alias {{qrcode::stefan-lindecke}}
 
 
 Das Ausgabeformat kann mittels 2 Parameter gesteuert werden. {{qrcode::1::raw}}
@@ -37,18 +39,17 @@ Beispiele fuer Version: https://www.qrcode.com/en/about/version.html
 Eigene Templates
 ----------------
 
-Von der Vorlage kopieren und darauf achten, wenn in einer Zeile eine Erstzung durch eine Variable stattfindet, muss danach eine Leerzeile kommen.
+Eigene Vorlagen als Twig-Datei in `templates/` ablegen, z.B. `templates/vcard_custom.html.twig`, und im InsertTag als Template `vcard_custom` angeben.
 
-Dies ist die Vorlage:
+`autoescape false` ist noetig, damit Sonderzeichen wie `&` nicht als HTML kodiert im QR-Code landen:
 
-```
-ORG:<?= $this->company; ?>
-
-URL;WORK:<?= $this->website; ?>
-
-URL;PRIVATE:<?= $this->website; ?>
-
-EMAIL;type=WORK;type=PREF:<?= $this->email; ?>
+```twig
+{% autoescape false %}
+ORG:{{ company }}
+URL;WORK:{{ website }}
+URL;PRIVATE:{{ website }}
+EMAIL;type=WORK;type=PREF:{{ email }}
+{% endautoescape %}
 ```
 
 In der RAW Ausgabe erscheint:
@@ -60,17 +61,18 @@ EMAIL;type=WORK;type=PREF:hallo@ktrion.de
 ```
 
 Wichtig hierbei ist, das jede Information in einer eigenen Zeile steht.
-Hat man im Template die zusaetzlichen Leerzeichen nicht
 
-```
-ORG:<?= $this->company; ?>
-URL;WORK:<?= $this->website; ?>
-URL;PRIVATE:<?= $this->website; ?>
-EMAIL;type=WORK;type=PREF:<?= $this->email; ?>
+Bestehende `.html5` Templates funktionieren nur noch in Contao 5.7. Contao 6.0 unterstuetzt ausschliesslich Twig, dort muessen sie umgestellt werden: aus `<?= $this->company; ?>` wird `{{ company }}`, die zusaetzlichen Leerzeilen entfallen.
+
+
+Entwicklung
+-----------
+
+```bash
+composer install
+composer ecs:check
+composer phpstan
+composer rector:check
 ```
 
-sieht es folgendermassen aus, so koennen die Adressbuecher den Code aber nicht lesen.
-
-```
-ORG:ktrionURL;WORK:https://ktrion.deURL;PRIVATE:https://ktrion.deEMAIL;type=WORK;type=PREF:hallo@ktrion.de
-```
+`composer ecs:fix` und `composer rector:fix` wenden die Aenderungen an.

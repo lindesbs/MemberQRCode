@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace lindesbs\MemberQRCode\ContaoManager;
 
 use Contao\CoreBundle\ContaoCoreBundle;
@@ -10,13 +12,8 @@ use lindesbs\MemberQRCode\MemberQRCodeBundle;
 
 class Plugin implements BundlePluginInterface
 {
-    /**
-     * {@inheritdoc}
-     */
     public function getBundles(ParserInterface $parser)
     {
-
-
         return [
             BundleConfig::create(MemberQRCodeBundle::class)
                 ->setLoadAfter([ContaoCoreBundle::class]),

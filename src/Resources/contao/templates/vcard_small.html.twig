@@ -1,0 +1,12 @@
+{% autoescape false %}
+BEGIN:VCARD
+VERSION:4.0
+N:{{ lastname }};{{ firstname }};;;
+FN: {{ firstname }} {{ lastname }}
+ORG:{{ company }}
+URL;WORK:{{ website }}
+EMAIL;type=WORK;type=PREF:{{ email }}
+TEL;type=PHONE;MOBILE:{{ mobile }}
+ADR;HOME;type=pref:;;{{ street }};{{ city }};;{{ postal }};
+END:VCARD
+{% endautoescape %}

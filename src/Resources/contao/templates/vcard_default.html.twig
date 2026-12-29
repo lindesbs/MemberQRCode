@@ -1,0 +1,17 @@
+{% autoescape false %}
+BEGIN:VCARD
+VERSION:4.0
+N:{{ lastname }};{{ firstname }};;;{{ firstname }} {{ lastname }}
+FN: {{ firstname }} {{ lastname }}
+ORG:{{ company }}
+URL;WORK:{{ website }}
+URL;PRIVATE:{{ website }}
+EMAIL;type=WORK;type=PREF:{{ email }}
+TEL;type=FAX;HOME:{{ fax }}
+TEL;type=CELL;MOBILE:{{ phone }}
+TEL;type=PHONE;MOBILE:{{ mobile }}
+ADR;CHARSET=UTF-8;HOME;type=pref:;;{{ street }};{{ city }};;{{ postal }};
+LABEL;HOME;PREF;ENCODING=QUOTED-PRINTABLE;CHARSET=UTF-8:{{ street }};{{ postal }} {{ city }}
+REV:{{ revTimecode }}
+END:VCARD
+{% endautoescape %}
